@@ -110,7 +110,7 @@ def read_master(path: Path) -> list[MasterEntry]:
     """
     logger.debug("レポート管理表読込開始: path=%s", path)
     with Excel(path, read_only=True) as excel_obj:
-        sheet = excel_obj.data_sheet(SHEET_NAME)
+        sheet = excel_obj.sheet(SHEET_NAME)
         table = sheet.table().read()
     raw_rows = list(table)
     has_survey_column = COL_SURVEY in table.columns
