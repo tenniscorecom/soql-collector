@@ -25,7 +25,7 @@ import logging
 import sys
 from typing import Any
 
-from comken.core.table import Table
+import pandas as pd
 from comken.exceptions import ComkenError, SalesforceError, SalesforceRequestError
 from comken.toolbox.csv import CSV
 
@@ -291,7 +291,7 @@ def _write_output_csv(path, results: list[tuple[str, dict]]) -> None:
     rows = _build_output_rows(results)
     path.parent.mkdir(parents=True, exist_ok=True)
     with CSV(path, columns=list(OUTPUT_COLUMNS)) as csv:
-        csv.replace(Table(list(OUTPUT_COLUMNS), rows))
+        csv.replace(pd.DataFrame(rows, columns=list(OUTPUT_COLUMNS)))
 
 
 def _read_trial_file_paths() -> FilePaths:

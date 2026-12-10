@@ -109,10 +109,12 @@ def read_master(path: Path) -> list[MasterEntry]:
     できない行は対象外）。
     """
     logger.debug("レポート管理表読込開始: path=%s", path)
-    with Excel(path, read_only=True) as excel_obj:
+    # dtype=object でセルの値をそのまま受け取る（空のセルは None、ID の 1001 は 1001 のまま。
+    # pandas に推測させると、空のセルがある整数の列が 1001.0 になる）
+    with Excel(path, read_only=True, dtype=object) as excel_obj:
         sheet = excel_obj.sheet(SHEET_NAME)
         table = sheet.table().read()
-    raw_rows = list(table)
+    raw_rows = table.to_dict("records")
     has_survey_column = COL_SURVEY in table.columns
     has_exceeds_column = COL_EXCEEDS_ROW_LIMIT in table.columns
     has_report_format_column = COL_REPORT_FORMAT in table.columns

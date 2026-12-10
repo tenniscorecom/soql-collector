@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from comken.core.table import Table
+import pandas as pd
 from comken.exceptions import CSVError
 from comken.toolbox.csv import CSV
 
@@ -199,7 +199,7 @@ class ReportStore:
         try:
             self._row_count_path.parent.mkdir(parents=True, exist_ok=True)
             with CSV(self._row_count_path, columns=list(ROW_COUNT_CSV_COLUMNS)) as csv:
-                csv.replace(Table(list(ROW_COUNT_CSV_COLUMNS), rows))
+                csv.replace(pd.DataFrame(rows, columns=list(ROW_COUNT_CSV_COLUMNS)))
         except (OSError, CSVError) as exc:
             logger.warning(
                 "件数を保存できませんでした（次の取得でまた取ります）: %s（%s）",
@@ -212,8 +212,9 @@ def _load_row_counts(path: Path) -> dict[tuple[str, str], SavedRowCount]:
     """``件数.csv`` を読む。 無ければ空。 見出しが違うときは ``CSVError``。"""
     if not path.exists():
         return {}
-    with CSV(path) as csv:
-        table = csv.read()
+    # 自分で書いた記録なので、値は書いたとおりの文字列で読む（空のセルは ""）
+    with CSV(path, dtype=str) as csv:
+        table = csv.read().fillna("")
     if list(table.columns) != list(ROW_COUNT_CSV_COLUMNS):
         raise CSVError(
             f"{path.name} の見出しが想定と違います: {path}\n"
@@ -222,7 +223,7 @@ def _load_row_counts(path: Path) -> dict[tuple[str, str], SavedRowCount]:
             "対処: ファイルを別名に退避してから、取得.bat で取り直してください。"
         )
     result: dict[tuple[str, str], SavedRowCount] = {}
-    for row in table.to_rows():
+    for row in table.to_dict("records"):
         rows_text = row["行数"].strip()
         if rows_text and not rows_text.isdigit():
             logger.warning(
