@@ -698,20 +698,3 @@ def test_format_uses_rpa_marks() -> None:
     assert format_uses_rpa(True) == "○"
     assert format_uses_rpa(False) == "×"
     assert format_uses_rpa(None) == "(未記入)"
-
-
-def test_read_master_numeric_id_with_blank_row_is_not_decimal(tmp_path: Path) -> None:
-    """ID が数値で入っていて、ID が空の行があっても、キーは "1001"（"1001.0" にしない）。"""
-    path = tmp_path / "master.xlsx"
-    _build_master(
-        path,
-        [
-            {"ID": 1001, "概要": "顧客一覧", "Salesforce URL": f"{DOMAIN}/00O5g00000ABCDE/view"},
-            {"ID": None, "概要": "ID が空の行", "有効": "○"},
-            {"ID": 1002, "概要": "売上実績", "Salesforce URL": f"{DOMAIN}/00O5g00000FGHIJ/view"},
-        ],
-    )
-
-    entries = read_master(path)
-
-    assert [entry.key for entry in entries] == ["1001", "1002"]

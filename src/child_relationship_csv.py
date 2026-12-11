@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import pandas as pd
+from comken.core.table import Table
 from comken.exceptions import CSVError
 from comken.toolbox.csv import CSV
 
@@ -67,7 +67,7 @@ def ensure_child_relationship_file(path: Path) -> None:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     with CSV(path, columns=list(CHILD_RELATIONSHIP_COLUMNS)) as csv:
-        csv.replace(pd.DataFrame(columns=list(CHILD_RELATIONSHIP_COLUMNS)))
+        csv.replace(Table(list(CHILD_RELATIONSHIP_COLUMNS), []))
     logger.info("手入力の子リレーションのファイルを作りました: %s", path)
 
 
@@ -82,9 +82,8 @@ def load_manual_child_relationships(path: Path) -> tuple[ManualChildRelationship
     if not path.exists():
         return ()
     try:
-        # 手で書く表なので、値は書いたとおりの文字列で読む（空のセルは ""）
-        with CSV(path, dtype=str) as csv:
-            table = csv.read().fillna("")
+        with CSV(path) as csv:
+            table = csv.read()
     except OSError as exc:
         raise CSVError(f"子リレーションの CSV を読めません: {path}\n{exc}") from exc
 
@@ -97,7 +96,7 @@ def load_manual_child_relationships(path: Path) -> tuple[ManualChildRelationship
         )
 
     rows: list[ManualChildRelationship] = []
-    for index, raw in enumerate(table.to_dict("records"), start=2):
+    for index, raw in enumerate(table.to_rows(), start=2):
         entry = _build_row(raw, line_number=index)
         if entry is not None:
             rows.append(entry)

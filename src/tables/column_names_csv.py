@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import pandas as pd
+from comken.core.table import Table
 from comken.exceptions import CSVError
 from comken.toolbox.csv import CSV
 
@@ -145,9 +145,8 @@ def merge_column_names_csv(
     existing_rows: list[dict[str, str]] = []
     if path.exists():
         try:
-            # 自分で書いた対応表なので、値は書いたとおりの文字列で読む（空のセルは ""）
-            with CSV(path, dtype=str) as csv:
-                table = csv.read().fillna("")
+            with CSV(path) as csv:
+                table = csv.read()
         except CSVError as exc:
             raise CSVError(
                 f"既存の {path.name} を読み込めません: {path}\n{exc}"
@@ -160,7 +159,7 @@ def merge_column_names_csv(
                 f"実際: {list(table.columns)}"
                 "\n対処: ファイルを別名に退避してから再実行してください。"
             )
-        existing_rows = table.to_dict("records")
+        existing_rows = [dict(row) for row in table.to_rows()]
 
     new_keys = set(replaced_keys)
     if not new_keys:
@@ -186,4 +185,4 @@ def _write_csv(path: Path, columns: Sequence[str], rows: list[dict[str, str]]) -
     """comken の ``CSV`` クラスで UTF-8 BOM + CRLF の CSV を書く。"""
     path.parent.mkdir(parents=True, exist_ok=True)
     with CSV(path, columns=list(columns)) as csv:
-        csv.replace(pd.DataFrame(rows, columns=list(columns)))
+        csv.replace(Table(list(columns), rows))
