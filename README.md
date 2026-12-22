@@ -28,9 +28,8 @@ Salesforce のレポート describe （レポート本体 + 主オブジェク�
    書き換える。 `[FILES]` `[SURVEY]` `[PII]` の **すべてのキーが必須** 。
    キーが足りないと comken の `ConfigError` で止まる（ 既定値での補完は
    しない ）。 値はあるけれど不正なときも `ConfigError` で止める
-3. comken の場所を環境変数 ``PYTHON_LIBRARY`` に設定する（ 既定
-   `F:\dev\comken` ）。 ``実行.bat`` を使うと ``PYTHON_LIBRARY`` を
-   ``PYTHONPATH`` に橋渡ししてくれるので、 手動設定は不要
+3. comken の場所（ 既定 `F:\dev\comken` ） が ``PYTHONPATH`` に
+   入っていること（ 社内 PC は配布済み。 ``実行.bat`` は設定しない ）
 4. ``実行.bat`` （または ``python main.py``） を **引数なしで** 実行する
 
 終了コードは ``実行.bat`` がそのまま返す。 RPA から呼ぶのも ``実行.bat``

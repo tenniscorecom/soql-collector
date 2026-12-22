@@ -43,5 +43,5 @@ max-complexity = 14
 
 [tool.pyright]
 # 開発時は隣接する comken リポジトリを直接参照する。実行環境では
-# 環境変数 ``PYTHON_LIBRARY`` の値を ``PYTHONPATH`` に足して使う。
+# PC に配られている ``PYTHONPATH`` から読む。
 extraPaths = [".", "../comken"]
