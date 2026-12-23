@@ -243,6 +243,7 @@ def _setup(
     row_limit: str = "○",
     report_formats: dict[str, str] | None = None,
     uses_rpa: dict[str, str] | None = None,
+    api_name_objects: str = "",
 ) -> FilePaths:
     from comken_state import reset_cached_config
 
@@ -265,6 +266,7 @@ def _setup(
         "[SURVEY]\n"
         "RELATED_DEPTH = 1\n"
         "RELATED_MAX = 40\n"
+        f"API_NAME_OBJECTS = {api_name_objects}\n"
         f"ROW_LIMIT_CHECK = {row_limit}\n"
         "SIMILAR_COLUMN_THRESHOLD = 0.8\n"
         "[PII]\n"
@@ -956,3 +958,69 @@ def test_write_limited_csv_warns_when_single_row_is_over_the_limit(
 
     assert [path.name for path in paths] == ["x_1.csv", "x_2.csv"]
     assert "分けられません" in caplog.text
+
+
+# ── API名.py ──────────────────────────────────────────────────────────────
+
+
+def _task2() -> dict[str, Any]:
+    return {
+        "name": "Task2__c",
+        "label": "タスク2",
+        "custom": True,
+        "fields": [
+            _field("Id", "レコードID", "id"),
+            _field("LinkKey__c", "連携キー"),
+            _reference("Contact__c", "取引先責任者", "Contact", "Contact__r"),
+        ],
+    }
+
+
+def test_api_name_objects_are_fetched_once_and_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """レポートに出てこないオブジェクトも、 config に書けば describe を取り、 API名.py に書く。"""
+    file_paths = _setup(
+        tmp_path, monkeypatch, (REPORT_A, REPORT_B), api_name_objects="Task2__c, Task"
+    )
+    reports = {REPORT_A: _report(REPORT_A), REPORT_B: _report(REPORT_B)}
+    client = _CountingClient(
+        reports=reports, objects={"Task": _task(), "User": _user(), "Task2__c": _task2()}
+    )
+
+    assert run(["--fetch"], site_for=_site_for(client), file_paths=file_paths) == 0
+    assert _analyze(file_paths) == 0
+
+    # レポートが 2 つでも、 同じ組織では 1 回だけ取る
+    assert client.describe_object_calls.count("Task2__c") == 1
+    namespace: dict[str, Any] = {}
+    exec((file_paths.output_dir / "API名.py").read_text(encoding="utf-8"), namespace)
+    assert namespace["Task2"].OBJECT == "Task2__c"
+    assert namespace["Task2"].LINK_KEY == "LinkKey__c"
+    assert namespace["Task"].OWNER_ID == "OwnerId"
+
+
+def test_api_name_object_not_found_is_warned_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """取れないオブジェクトは、 レポートごとではなく 1 回だけ警告し、 ほかは書く。"""
+    file_paths = _setup(
+        tmp_path, monkeypatch, (REPORT_A, REPORT_B), api_name_objects="Missing__c, Task"
+    )
+    reports = {REPORT_A: _report(REPORT_A), REPORT_B: _report(REPORT_B)}
+
+    with caplog.at_level(logging.WARNING):
+        assert (
+            run(
+                ["--fetch"],
+                site_for=_site_for(_CountingClient(reports=reports)),
+                file_paths=file_paths,
+            )
+            == 0
+        )
+
+    assert sum("Missing__c" in record.getMessage() for record in caplog.records) == 1
+    assert _analyze(file_paths) == 0
+    text = (file_paths.output_dir / "API名.py").read_text(encoding="utf-8")
+    assert "class Task:" in text
+    assert "Missing" not in text

@@ -88,6 +88,7 @@ def _write_ini(tmp_path: Path) -> None:
         "[SURVEY]\n"
         "RELATED_DEPTH = 3\n"
         "RELATED_MAX = 40\n"
+        "API_NAME_OBJECTS =\n"
         "ROW_LIMIT_CHECK = ○\n"
         "SIMILAR_COLUMN_THRESHOLD = 0.8\n"
         "[PII]\n"

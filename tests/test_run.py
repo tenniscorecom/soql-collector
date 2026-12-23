@@ -80,6 +80,7 @@ def _write_ini(tmp_path: Path, master_xlsx: Path, *, extra: str = "") -> None:
         "[SURVEY]\n"
         "RELATED_DEPTH = 3\n"
         "RELATED_MAX = 40\n"
+        "API_NAME_OBJECTS =\n"
         "ROW_LIMIT_CHECK = ○\n"
         "SIMILAR_COLUMN_THRESHOLD = 0.8\n"
         "[PII]\n"
@@ -460,6 +461,7 @@ def test_run_filters_disabled_rows(
         report_store=None,
         column_fix_overrides=None,
         manual_child_relationships=(),
+        api_name_objects=(),
     ):
         captured_keys.extend(entry.key for entry in entries)
         outcomes = []
@@ -616,6 +618,7 @@ def test_run_writes_jsons_and_csvs(
         report_store=None,
         column_fix_overrides=None,
         manual_child_relationships=(),
+        api_name_objects=(),
     ):
         outcomes = []
         for entry in entries:
@@ -695,6 +698,7 @@ def test_run_partial_failure_continues_and_returns_1(
         report_store=None,
         column_fix_overrides=None,
         manual_child_relationships=(),
+        api_name_objects=(),
     ):
         rec = _record_stub(key=entries[0].key, summary="", report_id="00O", url=entries[0].url)
         return [
@@ -765,6 +769,7 @@ def test_run_returns_1_when_run_tables_raises(
         report_store=None,
         column_fix_overrides=None,
         manual_child_relationships=(),
+        api_name_objects=(),
     ):
         rec = _record_stub(key=entries[0].key, summary="", report_id="00O", url=entries[0].url)
         return [

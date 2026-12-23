@@ -71,6 +71,7 @@ def run_fetch(
     report_store: ReportStore | None = None,
     column_fix_overrides: dict[tuple[str, str], Any] | None = None,
     manual_child_relationships: tuple[ManualChildRelationship, ...] = (),
+    api_name_objects: tuple[str, ...] = (),
 ) -> list[FetchOutcome]:
     """``entries`` の各エントリについて、 describe を取り ``ReportRecord`` を返す。
 
@@ -105,6 +106,8 @@ def run_fetch(
         manual_child_relationships: 人が ``input/子リレーション.csv`` に
             手入力した子リレーション。 主オブジェクトの ``childRelationships``
             に足してから、 クロスフィルタの判定と FROM の切り替えに使う
+        api_name_objects: ``API名.py`` に書くオブジェクト。 レポートに出てこなくても
+            describe を取って保存する
 
     Returns:
         入力と同じ順の ``FetchOutcome`` リスト。失敗 ID を含む個別では continue する。
@@ -160,6 +163,7 @@ def run_fetch(
             report_store=report_store,
             column_fix_overrides=column_fix_overrides,
             manual_child_relationships=manual_child_relationships,
+            api_name_objects=api_name_objects,
         )
         elapsed = time.perf_counter() - started_at
         if outcome.status == "ok":
@@ -199,6 +203,7 @@ def _fetch_one(
     report_store: ReportStore | None = None,
     column_fix_overrides: dict[tuple[str, str], Any] | None = None,
     manual_child_relationships: tuple[ManualChildRelationship, ...] = (),
+    api_name_objects: tuple[str, ...] = (),
 ) -> FetchOutcome:
     """1 ID の describe を取り、 ``ReportRecord`` を組み立てて返す。
 
@@ -232,6 +237,7 @@ def _fetch_one(
                 column_fix_overrides=column_fix_overrides,
                 state=state,
                 manual_child_relationships=manual_child_relationships,
+                api_name_objects=api_name_objects,
             )
     except OfflineApiError as exc:
         # 保存データに無いので API が必要になった。 途中まで作った record は

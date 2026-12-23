@@ -85,6 +85,11 @@ RELATED_DEPTH = 3
 ; 超えた分は警告に名前が残る。
 RELATED_MAX = 40
 
+; API名.py（OUTPUT_DIR の下）に、 API 名のクラスとして書き出すオブジェクト。 カンマ区切り。
+; レポートに出てこないオブジェクトも、 ここに書けば describe を取る。 要らなければ空にする。
+; 例: Task2__c, Contact
+API_NAME_OBJECTS =
+
 ; 1 レポートごとに 2000 行チェックを実行するか。 ○（ON） / ×（OFF）。
 ; OFF だと 「 2000件超 」 列が 「 未実施 」 になる。
 ROW_LIMIT_CHECK = ○

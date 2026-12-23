@@ -18,6 +18,7 @@ Salesforce のレポート describe （レポート本体 + 主オブジェク�
 | `input/列の直し.xlsx` | 直す場所 | 直すのはここだけ |
 | `input/子リレーション.csv` | 会社側で手入力する子リレーション | 直すのはここだけ |
 | `output/列名の対応.csv` | ダウンローダー用 | 触らない（形式は今のまま。 契約） |
+| `output/API名.py` | config.ini の `[SURVEY] API_NAME_OBJECTS` に書いたオブジェクトの API 名を、 1 オブジェクト 1 クラスにしたもの（`Task2.LINK_KEY = "LinkKey__c"  # 連携キー（string）`） | 使う行だけを、 ツールの `salesforce.py` に写す（import しない） |
 | `output/AIチャット用/` | AI チャットに渡すファイル（1 つ 100KB 以内） | 資料と一緒に渡す |
 | `data/元データ/` | Salesforce から取った原本 | 触らない |
 

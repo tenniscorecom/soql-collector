@@ -89,6 +89,7 @@ def run_within_site(
     column_fix_overrides: dict[tuple[str, str], Any],
     state: FetchState,
     manual_child_relationships: tuple[child_relationship_csv.ManualChildRelationship, ...] = (),
+    api_name_objects: tuple[str, ...] = (),
 ) -> None:
     """``with site_class() as client:`` の中で行う一連の取得・組み立てを行う。
 
@@ -100,6 +101,7 @@ def run_within_site(
     クロスフィルタの判定と FROM の切り替えに使う。
     """
     state.org = org
+    _fetch_api_name_objects(client, org, store, api_name_objects, state.warnings)
     # 境界: 原本を手に入れたら、 ここで 1 回だけ整え、 以後は整えた値だけを使う
     metadata = report_store.get(org, report_id)
     if metadata is None:
@@ -194,6 +196,26 @@ def run_within_site(
         # 子の副問い合わせで取る列は、 そちらで上書き済み
         skip_column_keys=state.child_subquery_column_keys,
     )
+
+
+def _fetch_api_name_objects(
+    client: Any,
+    org: str,
+    store: DescribeStore,
+    names: tuple[str, ...],
+    warnings: list[str],
+) -> None:
+    """``API名.py`` に書くオブジェクト（レポートと関係なく config で選んだもの）の describe を取る。
+
+    同じ組織では 1 回だけ API を呼ぶ（2 件目のレポートからは保存を引くだけ）。 取れなかったときの
+    警告も、 その組織で最初の 1 回だけ残す（レポートごとに同じ警告が並ばないように）。
+    """
+    for name in names:
+        first_time = store.lookup(org, name) is None
+        name_warnings: list[str] = []
+        fetch_object_cached(client, org, name, store, name_warnings)
+        if first_time:
+            warnings.extend(name_warnings)
 
 
 def _get_row_check(

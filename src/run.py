@@ -56,6 +56,7 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from comken import config
 from comken.exceptions import (
@@ -67,7 +68,7 @@ from comken.exceptions import (
 from comken.runtime import is_dry_run
 from comken.toolbox.salesforce.report import report_id_from_url
 
-from src import child_relationship_csv, column_fix_xlsx
+from src import api_names_py, child_relationship_csv, column_fix_xlsx
 from src.child_relationship_csv import ManualChildRelationship
 from src.column_fix_xlsx import ColumnFixRow
 from src.describe_store import DescribeStore
@@ -179,6 +180,14 @@ def _load_manual_child_relationships(
     return child_relationship_csv.load_manual_child_relationships(path)
 
 
+def api_name_objects() -> tuple[str, ...]:
+    """``API名.py`` に書くオブジェクト。
+
+    config.ini の ``[SURVEY] API_NAME_OBJECTS``（カンマ区切り）。
+    """
+    return tuple(s.strip() for s in str(config.SURVEY.API_NAME_OBJECTS).split(",") if s.strip())
+
+
 def _run_stage(
     entries: list[MasterEntry],
     *,
@@ -198,6 +207,7 @@ def _run_stage(
         row_limit=row_limit,
         pii_keywords=tuple(s.strip() for s in config.PII.KEYWORDS.split(",")),
         pii_person_objects=tuple(s.strip() for s in config.PII.PERSON_OBJECTS.split(",")),
+        api_name_objects=api_name_objects(),
         site_for=site_for,
         describe_store=describe_store,
         report_store=report_store,
@@ -333,6 +343,9 @@ def _write_output(
         output_failed = True
         logger.exception("CSV の生成に失敗しました: %s", exc)
 
+    # レポートと関係なく選んだオブジェクトの API 名を、 貼れるクラスにして書く
+    _write_api_names(file_paths.output_dir, describe_store)
+
     # ``列の直し.xlsx`` を最後に 1 回書く （人が入れた値を壊さない）。
     # PermissionError 等は ``merge_and_write_after_run`` 内で WARNING だけになり、 処理は続く
     column_fix_xlsx.merge_and_write_after_run(
@@ -343,6 +356,28 @@ def _write_output(
     )
 
     return output_failed
+
+
+def _write_api_names(output_dir: Path, describe_store: DescribeStore) -> None:
+    """``API名.py`` を書く。 同じオブジェクトが組織違いで 2 つあれば、 新しく取った方を使う。"""
+    wanted = {name.lower(): name for name in api_name_objects()}
+    latest: dict[str, tuple[str, dict[str, Any]]] = {}
+    for (_org, object_lower), cached in describe_store.memory_cache.items():
+        describe = cached.get("describe")
+        if object_lower not in wanted or describe is None:
+            continue
+        fetched_at = str(cached.get("fetched_at") or "")
+        if object_lower not in latest or fetched_at > latest[object_lower][0]:
+            latest[object_lower] = (fetched_at, describe)
+    if missing := [name for lower, name in wanted.items() if lower not in latest]:
+        logger.warning(
+            "API名.py に書けないオブジェクトがあります（describe が取れていません）: %s",
+            ", ".join(missing),
+        )
+    # config に書いた順に並べる
+    api_names_py.write_api_names_py(
+        output_dir, [latest[lower][1] for lower in wanted if lower in latest]
+    )
 
 
 def run(
