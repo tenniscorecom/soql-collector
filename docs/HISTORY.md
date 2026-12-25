@@ -311,7 +311,6 @@
   （comken の ``docs/CONVENTIONS_PYTHON.md`` の命名規則と同じ）。``ChainCandidate`` にした。
 - comken 側で ``_get_or_build_config`` / ``_default_config_path`` などが ``_`` なしになったので、
   ``tests/comken_state.py`` の参照も合わせた（comken のこの変更より前のタグでは動かない）。
-- ``tests/test_private_naming.py`` が、別ファイルからの ``_`` 付きの使用を検出する。
 
 ## 2026-10-18 … レポートの describe を貯めて、 2 回目からは Salesforce に聞かない
 
